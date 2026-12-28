@@ -3,7 +3,7 @@
 # Publish the website.
 #
 # There is no build step, and that is deliberate rather than lazy. The site is
-# one HTML file and two stylesheets, with no script, no framework, no bundler
+# one HTML file and one stylesheet, with no script, no framework, no bundler
 # and no request to any third party. So the published site is byte-identical to
 # what is in `website/`, which means a reader who has cloned the repository can
 # open `website/index.html` and see exactly what the web shows.
@@ -12,7 +12,8 @@
 # written into the HTML rather than fetched at runtime, so a local copy of the
 # site is a second place to check it that does not involve trusting a server.
 #
-# A check runs before the deploy: the fingerprint in the page has to match the
+# Checks run before the deploy. The file counts on the page have to match
+# `tools/build/blob-sources.tsv`, and the release fingerprint has to match the
 # one in `docs/SIGNING.md`. Two copies of a fingerprint that can drift apart are
 # worse than one copy, because a reader comparing them would find a mismatch and
 # have no way to tell which is right.
@@ -25,6 +26,8 @@ on:
     paths:
       - 'website/**'
       - 'docs/SIGNING.md'
+      - 'docs/keys/**'
+      - 'tools/build/blob-sources.tsv'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -77,17 +80,48 @@ jobs:
           fi
           echo "all three agree"
 
-      - name: No third-party requests crept into the page
+      - name: The file counts on the site match the list
         run: |
-          # The site's claim is that it makes no outside requests. A stylesheet
-          # or font pulled from a CDN would quietly break that, and would be
-          # very easy to add without noticing.
-          if grep -nE '(src|href)="https?://' website/*.html \
-             | grep -vE 'github\.com|ventoy' ; then
-            echo "::error::the page references an external resource"
+          # The page draws one square per file, so both the number and the
+          # squares have to agree with the list.
+          python3 - <<'EOF'
+          import collections, re, sys
+
+          with open("tools/build/blob-sources.tsv", encoding="utf-8") as f:
+              rows = [line.split("\t") for line in f
+                      if line.strip() and not line.startswith("#")]
+          listed = dict(collections.Counter(row[2] for row in rows))
+
+          with open("website/index.html", encoding="utf-8") as f:
+              page = f.read()
+          groups = page.split('<div class="group ')[1:]
+          written, drawn = {}, {}
+          for group in groups:
+              name, number = re.search(r'data-class="(\w+)">(\d+)<', group).groups()
+              written[name] = int(number)
+              drawn[name] = group.count("<i></i>")
+
+          print("list:   ", listed)
+          print("numbers:", written)
+          print("squares:", drawn)
+          if not listed == written == drawn:
+              sys.exit("::error::the file counts on the website are out of date")
+          if f"<h2>{len(rows)} files" not in page:
+              sys.exit(f"::error::the heading should say {len(rows)} files")
+          EOF
+
+      - name: The page loads nothing from anywhere else
+        run: |
+          # The page says it has no scripts and makes no third-party requests.
+          # Ordinary links to other sites are fine. Anything the browser would
+          # fetch or run by itself is not.
+          if grep -rniE '<(script|iframe|object|embed)|<(link|img|source|video|audio)[^>]*https?://|url\( *.?(https?:)?//|@import' \
+               website --include='*.html' --include='*.css' \
+             | grep -v 'href="data:image/svg+xml'; then
+            echo "::error::the page has a script or loads an external resource"
             exit 1
           fi
-          echo "no external resources beyond ordinary hyperlinks"
+          echo "no scripts and no external resources"
 
   deploy:
     name: publish
