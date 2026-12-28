@@ -14,6 +14,9 @@ fork isn't a criticism of it. LibreVentoy is the same Ventoy, kept level with
 upstream every thirty minutes, with one difference: you don't have to take any
 binary on trust.
 
+> This is a work in progress, and more is coming. Releases of both builds,
+> signed on my own machine, are next.
+
 ## Two builds, one release
 
 Every release has both, side by side, with one signed `SHA256SUMS` covering
@@ -156,6 +159,7 @@ The details are in [`docs/BUILDS.md`](docs/BUILDS.md) and the
 ## Documentation
 
 - [`docs/BUILDS.md`](docs/BUILDS.md): the two builds, every file and where it comes from
+- [`docs/TRUST.md`](docs/TRUST.md): what the libre build gives up, and every maker the checked build trusts
 - [`docs/SECURE_BOOT.md`](docs/SECURE_BOOT.md): Secure Boot, step by step
 - [`docs/VERIFYING.md`](docs/VERIFYING.md): checking a release by hand or with `ventoy-verify`
 - [`docs/BLOBS.md`](docs/BLOBS.md): the history of every binary Ventoy shipped

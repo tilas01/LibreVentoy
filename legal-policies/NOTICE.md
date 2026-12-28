@@ -19,8 +19,10 @@ in [`docs/WHITEPAPER.md`](../docs/WHITEPAPER.md).
 
 This is a fork of [Ventoy](https://github.com/ventoy/Ventoy). It isn't made or
 endorsed by the Ventoy developers. It isn't a criticism of them, and I have no
-evidence that they've done anything wrong. My point is that a binary nobody can
-rebuild can't be checked, whoever made it.
+evidence that they've done anything wrong. My point is simpler than that: if
+nobody outside a project can rebuild a binary from its source, nobody can check
+that the binary is what the source says it is. That's true whoever made it,
+and it's the gap this fork exists to close.
 
 ## No warranty
 
