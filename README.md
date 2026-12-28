@@ -29,17 +29,22 @@ everything.
 | How the extra files are trusted | nothing to trust | full SHA-256 must match the maker's published hash, and the maker's signature must check out (GPG, or Authenticode and UEFI signatures for Windows and boot files) |
 | Who it's for | anyone who wants only free software on their stick | anyone who needs the few things the libre build can't do |
 
-If you're not sure, take **checked**. It works everywhere upstream Ventoy does.
-Take **libre** if free software only matters more to you than the short list
-below.
+If you're not sure, take **checked**. Take **libre** if free software only
+matters more to you than the short list below. Right now no release of either
+build exists yet; the first ones are being set up.
+
+[`docs/TRUST.md`](docs/TRUST.md) names every maker the checked build relies on
+and how each file is checked.
 
 ## What the libre build can't do
 
-- **32-bit UEFI machines with Secure Boot on.** Turn Secure Boot off on those
-  (mostly old, cheap tablets). 64-bit Secure Boot works in both builds.
+- **Secure Boot.** The 64-bit shim only works with Microsoft's signature, so
+  only the checked build has it. On 32-bit UEFI machines with Secure Boot on
+  (mostly old, cheap tablets), neither build works; turn Secure Boot off.
 - **Some WinPE-style ISOs on old BIOS machines**, when they boot through
-  wimboot. The checked build handles these. Windows installer ISOs and anything
-  on UEFI work in both.
+  wimboot. Neither build handles these yet, because Microsoft's bootmgr was
+  removed. Both will load it from your own Windows ISO once that code exists.
+  Windows installer ISOs and anything on UEFI work in both.
 - **Kerio Control ISOs**, until I can rebuild their module from source.
 - **The Ventoy LiveCD and DragonFly BSD ISOs**, until I've rebuilt them from
   source. When the LiveCD comes back, hardware that needs non-free firmware
@@ -126,13 +131,15 @@ file it verified.
 
 ## Secure Boot
 
-Secure Boot stays on and is never tricked. The stick starts a Microsoft-signed
-shim from Rocky Linux, which is free software, checked against Rocky's signed
-package. The first time you boot with Secure Boot on, you enrol my key once:
+This is the checked build only. Secure Boot stays on and is never tricked. The
+stick starts a Microsoft-signed shim from Rocky Linux, which is free software,
+and its bytes match Rocky's own package. The first time you boot with Secure
+Boot on, you enrol the stick's key once:
 
 1. Boot the stick. A blue screen says "Verification failed". Choose **OK**.
 2. In MokManager, choose **Enroll key from disk**.
-3. Open the **VTOYEFI** partition and pick **LIBREVENTOY_KEY.cer**.
+3. Open the **VTOYEFI** partition and pick **ENROLL_THIS_KEY_IN_MOKMANAGER.cer**.
+   (A LibreVentoy key of my own replaces it later.)
 4. Choose **Continue**, then **Yes**, then **Reboot**.
 
 After that, each distro boots through its own signed loader. A distro that

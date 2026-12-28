@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Build LibreVentoy itself, twice, compare the two builds, and put the result in
+# a draft release.
+#
+# This uses upstream's own full build (docker-compose.yml, Dockerfile and
+# INSTALL/docker_ci_build.sh), which compiles GRUB2, EDK2 and the rest inside a
+# CentOS 7 container and packs the Linux, Windows and LiveCD downloads.
+#
+# What it doesn't do yet, so nobody reads more into it:
+#   * Only the checked build is made here. The libre build needs the vendor
+#     files moved out of the tree and a repack, which is the next step.
+#   * The container base is upstream's `centos:7` tag, not pinned by digest yet.
+#   * SHA256SUMS is not signed here. I sign it on my own PC and attach the
+#     signature to the draft before publishing. No private key lives on GitHub.
+#   * A release stays a draft until I've previewed it. Releases are immutable
+#     once published.
+
+name: build-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to draft, for example 1.1.19-libre.1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build ${{ matrix.pass }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        pass: [one, two]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Take the build date from the commit
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> "$GITHUB_ENV"
+
+      - name: Build with upstream's container
+        run: docker compose up --exit-code-from ventoy
+
+      - name: Collect the downloads
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp INSTALL/ventoy-*linux* INSTALL/ventoy-*windows* INSTALL/ventoy-*livecd* out/
+          (cd out && sha256sum * | sort -k2 > ../sums-${{ matrix.pass }}.txt)
+          cat sums-${{ matrix.pass }}.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.pass }}
+          path: |
+            out/
+            sums-${{ matrix.pass }}.txt
+            DOC/build.log
+          if-no-files-found: error
+
+  compare:
+    name: do the two builds match
+    needs: build
+    runs-on: ubuntu-24.04
+    outputs:
+      identical: ${{ steps.diff.outputs.identical }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: build-*
+      - name: Compare
+        id: diff
+        run: |
+          if diff -u build-one/sums-one.txt build-two/sums-two.txt; then
+            echo "identical=true" >> "$GITHUB_OUTPUT"
+            echo "Both builds are byte for byte identical."
+          else
+            echo "identical=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The two builds differ. The draft says so."
+          fi
+
+  draft:
+    name: draft release
+    needs: [build, compare]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-one
+      - name: Rename and checksum
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          for f in out/*; do
+            b=$(basename "$f")
+            cp "$f" "release/LibreVentoy-checked-${b#ventoy-}"
+          done
+          (cd release && sha256sum * > SHA256SUMS)
+          cat release/SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/*
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          SAME: ${{ needs.compare.outputs.identical }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Draft. Not published until I've checked it."
+            echo
+            echo "Checked build of LibreVentoy, made by GitHub Actions from commit $GITHUB_SHA."
+            echo "Two independent builds identical: $SAME."
+            echo "The libre build isn't in this release yet."
+            echo "SHA256SUMS.asc will be added after I sign SHA256SUMS on my own machine."
+          } > notes.md
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" \
+            --draft --target "$GITHUB_SHA" --title "LibreVentoy $TAG" --notes-file notes.md
