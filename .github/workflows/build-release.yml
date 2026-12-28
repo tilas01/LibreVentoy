@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to draft, for example 1.1.19-libre.1'
+        description: 'Release tag to draft, for example 1.1.19-checked.2'
         required: true
         type: string
 
@@ -44,8 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Take the build date from the commit
-        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> "$GITHUB_ENV"
+      - name: Take the build date from the commit and the version from the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> "$GITHUB_ENV"
+          echo "VENTOY_CI_VERSION=$TAG" >> "$GITHUB_ENV"
 
       - name: Build with upstream's container
         run: docker compose up --exit-code-from ventoy
@@ -88,6 +92,32 @@ jobs:
             echo "::warning::The two builds differ. The draft says so."
           fi
 
+      # When the builds differ, show exactly what differs, down to the files
+      # inside each archive and disk image, so it can be fixed.
+      - name: Show what differs
+        if: steps.diff.outputs.identical != 'true'
+        timeout-minutes: 60
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends diffoscope-minimal \
+            xz-utils cpio mtools xorriso squashfs-tools >/dev/null
+          mkdir -p reports
+          for a in build-one/out/*; do
+            b="build-two/out/$(basename "$a")"
+            n=$(basename "$a")
+            echo "::group::$n"
+            diffoscope --text "reports/$n.txt" --max-report-size 4000000 \
+              --exclude-directory-metadata=no "$a" "$b" || true
+            head -n 600 "reports/$n.txt" || true
+            echo "::endgroup::"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: steps.diff.outputs.identical != 'true'
+        with:
+          name: diffoscope-reports
+          path: reports/
+
   draft:
     name: draft release
     needs: [build, compare]
@@ -106,7 +136,7 @@ jobs:
           mkdir -p release
           for f in out/*; do
             b=$(basename "$f")
-            cp "$f" "release/LibreVentoy-checked-${b#ventoy-}"
+            cp "$f" "release/LibreVentoy-${b#ventoy-}"
           done
           (cd release && sha256sum * > SHA256SUMS)
           cat release/SHA256SUMS

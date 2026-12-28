@@ -71,7 +71,8 @@ sh build_aarch64.sh  >> $LOG 2>&1
 cd $VTOY_PATH/INSTALL
 
 if [ "$1" = "CI" ]; then
-    Ver=$(date +%m%d%H%M)
+    # A fixed version keeps two builds of the same commit comparable.
+    Ver=${VENTOY_CI_VERSION:-$(date +%m%d%H%M)}
     sed "s/VENTOY_VERSION=.*/VENTOY_VERSION=\"$Ver\"/"  -i ./grub/grub.cfg
 fi
 

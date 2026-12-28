@@ -4,5 +4,8 @@ services:
   ventoy:
     build: .
     privileged: true
+    environment:
+     - VENTOY_CI_VERSION
+     - SOURCE_DATE_EPOCH
     volumes:
      - .:/ventoy
