@@ -1,178 +1,177 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-![LibreVentoy: Ventoy, reproducible and libre](assets/banner.svg)
+![LibreVentoy: a Ventoy you can rebuild and check](assets/banner.svg)
 
 # LibreVentoy
 
-**Ventoy, with every file built from source or checked against the people who made it.**
+**A Ventoy you can rebuild and check.**
 
-### [tilas01.github.io/LibreVentoy](https://tilas01.github.io/LibreVentoy/)
+[Ventoy](https://github.com/ventoy/Ventoy) turns a USB stick into a boot menu
+for your ISO files. It ships with prebuilt binaries that run before your
+operating system does. LibreVentoy is my fork. I'm rebuilding those binaries
+from source, checking the ones I can't rebuild against the people who made
+them, and leaving out the rest. It isn't a criticism of Ventoy, and I have no
+evidence that anything in it is bad.
 
-[Ventoy](https://github.com/ventoy/Ventoy) turns a USB stick into something you
-drop ISO files onto and boot. It's good software and free software, and this
-fork isn't a criticism of it. LibreVentoy is the same Ventoy, kept level with
-upstream every thirty minutes, with one difference: you don't have to take any
-binary on trust.
+> **There's no LibreVentoy release to install yet.** The only download so far is
+> [`ventoy-verify`](https://github.com/tilas01/LibreVentoy/releases/tag/verify-v0.1.0),
+> my checking tool. If you need a working stick today, use upstream Ventoy.
 
-> This is a work in progress, and more is coming. Releases of both builds,
-> signed on my own machine, are next.
+The website has a map of every file:
+[tilas01.github.io/LibreVentoy](https://tilas01.github.io/LibreVentoy/)
 
-## Two builds, one release
+## Where it stands
 
-Every release has both, side by side, with one signed `SHA256SUMS` covering
-everything.
+I track 227 prebuilt files. Each one is in
+[`blob-sources.tsv`](tools/build/blob-sources.tsv) with its SHA-256, and I
+haven't finished building or checking any of them yet.
 
-| | **libre** | **checked** |
-|---|---|---|
-| What's in it | only files I built from source, twice, byte for byte the same | the libre build, plus a handful of files that only their makers can produce |
-| Where the extra files come from | nothing extra | fetched from the maker at build time, never committed to this repository |
-| How the extra files are trusted | nothing to trust | full SHA-256 must match the maker's published hash, and the maker's signature must check out (GPG, or Authenticode and UEFI signatures for Windows and boot files) |
-| Who it's for | anyone who wants only free software on their stick | anyone who needs the few things the libre build can't do |
+| Files | State today |
+|---:|---|
+| 153 | Ventoy documents how to build these. I still have to build each one twice and compare the results. |
+| 59 | Someone else's binaries, such as BusyBox and kernel modules. I'll ship my own builds, made from their source. |
+| 8 | They only work with their maker's signature. All 8 match the makers' own downloads by SHA-256. I haven't checked the signatures yet. |
+| 6 | Removed, because they were closed source or impossible to trace. |
+| 1 | A placeholder from OpenWrt that holds 12 digits and no code. |
 
-If you're not sure, take **checked**. Take **libre** if free software only
-matters more to you than the short list below. Right now no release of either
-build exists yet; the first ones are being set up.
+**The checked build** has run seven times in GitHub Actions since 28 December
+2026. Each run builds everything twice, and the two copies still don't match.
+The one difference left that I know of is an archive inside
+`ventoy.disk.img`. The results are private drafts. They also still contain two
+downloads that aren't on my list: 7-Zip for Windows, and parts of Porteus Kiosk
+in the LiveCD.
 
-[`docs/TRUST.md`](docs/TRUST.md) names every maker the checked build relies on
-and how each file is checked.
+**The libre build** isn't finished. My first draft of it still had 105 of
+upstream's prebuilt files inside, so I can't call it source only yet.
 
-## What the libre build can't do
+**Following upstream** half works. A job looks for new Ventoy commits every
+thirty minutes and merges them. The rebuild that should follow each merge fails,
+because it's missing some of its compilers.
 
-- **Secure Boot.** The 64-bit shim only works with Microsoft's signature, so
-  only the checked build has it. On 32-bit UEFI machines with Secure Boot on
-  (mostly old, cheap tablets), neither build works; turn Secure Boot off.
-- **Some WinPE-style ISOs on old BIOS machines**, when they boot through
-  wimboot. Neither build handles these yet, because Microsoft's bootmgr was
-  removed. Both will load it from your own Windows ISO once that code exists.
-  Windows installer ISOs and anything on UEFI work in both.
-- **Kerio Control ISOs**, until I can rebuild their module from source.
-- **The Ventoy LiveCD and DragonFly BSD ISOs**, until I've rebuilt them from
-  source. When the LiveCD comes back, hardware that needs non-free firmware
-  won't work in it.
+## Two builds in every release
 
-Everything else works the same in both builds. Each release's notes say
-exactly what has changed on this list.
+Once releases start, each one will have both. The libre build is compiled from
+source and contains nothing else. The checked build adds the 8 files that only
+work with their maker's signature.
 
-## Checking what you downloaded
+This is what I plan for each build to support:
 
-You need two files from the release besides your download: `SHA256SUMS` and
-`SHA256SUMS.asc`, and my public key from [`docs/keys/`](docs/keys/).
+| Feature | Libre | Checked | Why |
+|---|---|---|---|
+| 64-bit UEFI Secure Boot | No | Yes | The first boot file needs Microsoft's signature, and a rebuild loses it. |
+| ImDisk, for some Windows ISO and VHD boot modes | No | Yes | Windows only loads the driver with its author's signature. |
+| Windows PE ISOs on legacy BIOS | Later | Later | I removed Microsoft's boot manager. I plan to load it from your own ISO, and that code isn't written yet. |
+| 32-bit UEFI Secure Boot | No | No | I couldn't trace those files to any source. |
+| Kerio appliance ISOs | No | No | Kerio doesn't publish its kernel config, so I can't rebuild the module. |
+
+The libre build will also leave out Ventoy's LiveCD and DragonFly BSD support
+until I've rebuilt them from source.
+
+Two things on that list are further away than they look:
+
+- **Secure Boot doesn't work in my drafts.** They don't sign their own boot
+  files yet, and the certificate on the stick is still Ventoy's.
+- **32-bit UEFI machines** won't start from a stick made with Secure Boot
+  support on, which is the default setting.
+
+## Who you'd be trusting
+
+This only matters for the checked build. I compared the 8 files with the makers'
+downloads on 23 December 2026, and every byte matched.
+
+- **Rocky Linux** makes the Secure Boot shim, which Microsoft signed, and
+  MokManager, which Rocky signed itself.
+- **Olof Lagerkvist, LTR Data** makes ImDisk 2.0.10, a Windows driver. Six of
+  the files come from there.
+
+They're in this repository today, as upstream ships them. The plan is to
+download them from their makers during the build and never commit them.
+[`docs/TRUST.md`](docs/TRUST.md) has the details for each file.
+
+## How a release will be made
+
+1. **Build twice.** GitHub Actions compiles every file twice, in two different
+   folders, with pinned tools.
+2. **Compare.** If the two results differ by one byte, that file fails.
+3. **Fetch and check.** For the checked build, the job downloads the maker files
+   and tests their hashes and signatures.
+4. **Sign at home.** I sign the list of hashes on my own computer, so the key
+   for new releases never goes on GitHub.
+
+Each release stays a draft until I've checked it, because I can't change it once
+it's out. [`docs/RELEASING.md`](docs/RELEASING.md) has the steps.
+
+## What you can check today
+
+Count the binaries yourself, with git and Python 3:
 
 ```bash
-gpg --import docs/keys/libreventoy-signing-key.asc
-gpg --verify SHA256SUMS.asc SHA256SUMS
-sha256sum -c --ignore-missing SHA256SUMS
-```
-
-The key's fingerprint is
-
-```
-2F7D B931 4196 855C A494  57E5 27C0 C250 44CC EC81
-```
-
-Check it against the one on my GitHub profile before you trust it. `gpg` says
-"Good signature" for any key you've ever imported, so `ventoy-verify` below is
-stricter: it accepts only the one key you give it.
-
-```bash
-ventoy-verify release --root . --key libreventoy-signing-key.asc
-```
-
-It checks the signature first, then every file's full SHA-256, and says for each
-file whether I built it or checked it against its maker. A file it can't
-account for is a failure, never a pass.
-
-## Install `ventoy-verify`
-
-<details>
-<summary><b>Linux, macOS, and the BSDs</b></summary>
-
-```bash
-# From a release
-curl -LO https://github.com/tilas01/LibreVentoy/releases/latest/download/ventoy-verify-x86_64-unknown-linux-gnu
-chmod +x ventoy-verify-x86_64-unknown-linux-gnu
-sudo mv ventoy-verify-x86_64-unknown-linux-gnu /usr/local/bin/ventoy-verify
-
-# Or build it, which is the point of the exercise
 git clone https://github.com/tilas01/LibreVentoy
-cd LibreVentoy/tools/ventoy-verify
+cd LibreVentoy
+python3 tools/inventory/inventory.py --print-counts
+```
+
+This counts executables only, so it says 196. My list of 227 also has the
+archives and disk images, plus the 6 files I removed.
+
+Build the checking tool, with Rust:
+
+```bash
+cd tools/ventoy-verify
 cargo build --release --locked
 ./target/release/ventoy-verify --help
 ```
 
-</details>
-
-<details>
-<summary><b>Windows</b></summary>
-
-```powershell
-# Download ventoy-verify-x86_64-pc-windows-msvc.exe from the releases page,
-# then from the folder you put it in:
-.\ventoy-verify.exe --help
-```
-
-Or build it with `cargo build --release --locked` in `tools\ventoy-verify`.
-
-</details>
-
-<details>
-<summary><b>A window, if you would rather not use a terminal</b></summary>
+For a window instead of a terminal, run this in the same folder:
 
 ```bash
-cargo build --release -p ventoy-verify-gui
+cargo build --release --locked -p ventoy-verify-gui
 ./target/release/ventoy-verify-gui
 ```
 
-Choose the release folder, the manifest, and the public key. It shows the same
-answer the command line does, and it never counts a file it did not build as a
-file it verified.
+The tool takes exactly one key file. `gpg --verify` accepts any key you've ever
+imported, which is easy to miss. [`docs/VERIFYING.md`](docs/VERIFYING.md)
+explains its output and each way a check can fail.
 
-</details>
+## What this can't prove
 
-## Secure Boot
+- **That the source is safe.** A matching build shows a binary came from its
+  source. I haven't audited Ventoy's C code.
+- **That the compiler is honest.** Three of the seven toolchains I pin are
+  prebuilt, and a backdoored compiler would add the same backdoor every time.
+- **That GitHub is safe.** The builds run on its servers. Signing on my own
+  computer limits the damage a break-in could do, but doesn't rule one out.
+- **That upstream's changes are good.** The job that merges Ventoy's commits
+  stops on any new binary I haven't accounted for, but nobody reads every source
+  change first.
 
-This is the checked build only. Secure Boot stays on and is never tricked. The
-stick starts a Microsoft-signed shim from Rocky Linux, which is free software,
-and its bytes match Rocky's own package. The first time you boot with Secure
-Boot on, you enrol the stick's key once:
+The [white paper](docs/WHITEPAPER.md) has the full threat model.
 
-1. Boot the stick. A blue screen says "Verification failed". Choose **OK**.
-2. In MokManager, choose **Enroll key from disk**.
-3. Open the **VTOYEFI** partition and pick **ENROLL_THIS_KEY_IN_MOKMANAGER.cer**.
-   (A LibreVentoy key of my own replaces it later.)
-4. Choose **Continue**, then **Yes**, then **Reboot**.
+## My signing keys
 
-After that, each distro boots through its own signed loader. A distro that
-signs nothing still needs its own hash enrolled the same way, or Secure Boot
-turned off. The full steps, with what each screen means, are in
-[`docs/SECURE_BOOT.md`](docs/SECURE_BOOT.md).
+| What it signed | Fingerprint | Compare it with |
+|---|---|---|
+| The `ventoy-verify` v0.1.0 download | `4E5F DAEA DF0E 4EB5 749F  7AB1 4FFA 1EB9 69BE 7BBD` | [`docs/SIGNING.md`](docs/SIGNING.md) |
+| My commits | `2F7D B931 4196 855C A494  57E5 27C0 C250 44CC EC81` | my [keys on GitHub](https://github.com/tilas01.gpg) |
 
-## How I keep it honest
-
-- **No proprietary file is ever committed.** A check runs on every upstream
-  merge, and any new binary that isn't built here or checked against its maker
-  stops the merge and opens an issue.
-- **Level with upstream.** A workflow checks Ventoy every thirty minutes and
-  merges only when that check passes.
-- **Every replacement has its own branch**, `blob/<name>`, with the recipe and
-  the expected hash, so you can rebuild it yourself.
-- **Releases are signed on my own computer** and published only when every
-  file is in place. Release immutability is on, so a published release can
-  never be changed. See [`docs/RELEASING.md`](docs/RELEASING.md).
-
-The details are in [`docs/BUILDS.md`](docs/BUILDS.md) and the
-[wiki](https://github.com/tilas01/LibreVentoy/wiki).
+A key that sits next to the file it signed doesn't prove much by itself. I'll
+name the key for LibreVentoy releases here before I sign the first one.
 
 ## Documentation
 
-- [`docs/BUILDS.md`](docs/BUILDS.md): the two builds, every file and where it comes from
+Some of these pages still use the old name, Ventoy-Reproducible, or describe the
+finished pipeline as if it were running. Where one disagrees with this page, go
+by this page.
+
 - [`docs/TRUST.md`](docs/TRUST.md): what the libre build gives up, and every maker the checked build trusts
-- [`docs/SECURE_BOOT.md`](docs/SECURE_BOOT.md): Secure Boot, step by step
+- [`docs/BLOBS.md`](docs/BLOBS.md): the binaries that are left, and what I can do about each one
+- [`docs/BUILDS.md`](docs/BUILDS.md): the two builds, and where every file comes from
+- [`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md): what makes a build differ, and how I pin it
+- [`docs/SECURE_BOOT.md`](docs/SECURE_BOOT.md): how Secure Boot is meant to work, step by step
 - [`docs/VERIFYING.md`](docs/VERIFYING.md): checking a release by hand or with `ventoy-verify`
-- [`docs/BLOBS.md`](docs/BLOBS.md): the history of every binary Ventoy shipped
 - [`docs/UPSTREAM_SYNC.md`](docs/UPSTREAM_SYNC.md): how I stay level with Ventoy
-- [`docs/SIGNING.md`](docs/SIGNING.md): my signing key and how releases are signed
-- [`docs/RELEASING.md`](docs/RELEASING.md): draft first, then publish, because releases can't change
+- [`docs/SIGNING.md`](docs/SIGNING.md): the key that signed `ventoy-verify`
+- [`docs/RELEASING.md`](docs/RELEASING.md): draft first, then publish
 
 ## Credits
 
@@ -196,7 +195,5 @@ or (at your option) any later version", so distributing this fork under
 GPL-3.0-or-later is permitted by the licence upstream chose. The material this
 fork adds is under the same terms.
 
-The maker files that the checked build fetches are each under their own
-licence and belong to their own projects. They are never committed here. They
-are listed in `manifest.json` with `"origin": "maker-checked"`, which is also
-how the verifier reports them.
+The maker files are each under their own licence and belong to their own
+projects.
