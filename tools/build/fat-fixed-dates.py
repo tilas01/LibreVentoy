@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Set every date and time in a FAT12/16 file system to one fixed moment.
+# Set every date and time in a FAT12/16 file system to one fixed moment, and
+# clear the free clusters.
 #
 # The kernel's vfat driver stamps each file with the time it was copied in,
 # so two builds of the same commit end up with different disk images. I run
@@ -65,18 +66,31 @@ def main():
             first = buf[i]
             if first == 0x00:
                 break
-            if first == 0xE5 or buf[i + 11] == 0x0F:
+            if buf[i + 11] == 0x0F:
                 continue
             buf[i + 13] = 0
             struct.pack_into('<HHH', buf, i + 14, dtime, ddate, ddate)
             struct.pack_into('<HH', buf, i + 22, dtime, ddate)
             count[0] += 1
             name = bytes(buf[i:i + 11])
-            if buf[i + 11] & 0x10 and name not in (b'.          ', b'..         '):
+            if first != 0xE5 and buf[i + 11] & 0x10 and name not in (b'.          ', b'..         '):
                 subdirs.append(struct.unpack_from('<H', buf, i + 26)[0])
         f.seek(off)
         f.write(buf)
         return subdirs
+
+    # Free clusters can still hold what deleted files and folders left
+    # behind, dates included, so clear them.
+    nclusters = len(fat) // 2 if fat16 else len(fat) * 2 // 3
+    f.seek(0, 2)
+    last = (f.tell() - data_off) // csize + 2
+    zero = b'\0' * csize
+    cleared = 0
+    for c in range(2, min(nclusters, last)):
+        if next_cluster(c) == 0:
+            f.seek(data_off + (c - 2) * csize)
+            f.write(zero)
+            cleared += 1
 
     todo = fix_region(root_off, root_len)
     while todo:
@@ -84,7 +98,7 @@ def main():
         for c in chain(c0):
             todo.extend(fix_region(data_off + (c - 2) * csize, csize))
     f.close()
-    print('fat-fixed-dates: %d entries set' % count[0])
+    print('fat-fixed-dates: %d entries set, %d free clusters cleared' % (count[0], cleared))
 
 
 if __name__ == '__main__':
