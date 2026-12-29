@@ -34,12 +34,13 @@ haven't finished building or checking any of them yet.
 | 6 | Removed, because they were closed source or impossible to trace. |
 | 1 | A placeholder from OpenWrt that holds 12 digits and no code. |
 
-**The checked build** has run seven times in GitHub Actions since 28 December
-2026. Each run builds everything twice, and the two copies still don't match.
-The one difference left that I know of is an archive inside
-`ventoy.disk.img`. The results are private drafts. They also still contain two
-downloads that aren't on my list: 7-Zip for Windows, and parts of Porteus Kiosk
-in the LiveCD.
+**The checked build** has been running in GitHub Actions since 28 December 2026.
+Each run builds everything twice, and no finished run has given me two matching
+copies yet. The last difference I know of was in the boot archives inside
+`ventoy.disk.img`. I've pushed a fix for it that still has to prove itself in a
+full run. The results are private drafts. They also still contain two downloads
+that aren't on my list: 7-Zip for Windows, and parts of Porteus Kiosk in the
+LiveCD.
 
 **The libre build** isn't finished. My first draft of it still had 105 of
 upstream's prebuilt files inside, so I can't call it source only yet.
