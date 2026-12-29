@@ -3,6 +3,8 @@
 VENTOY_PATH=$PWD/../
 
 
+. $VENTOY_PATH/tools/build/fixed-cpio.sh
+
 if [ -d cpio_tmp ]; then
     rm -rf cpio_tmp
 fi
@@ -21,19 +23,19 @@ ln -s sbin/init linuxrc
 
 cd ventoy
 
-find ./loop | cpio  -o -H newc --owner=root:root >loop.cpio
+vcpio loop.cpio ./loop
 xz loop.cpio
 rm -rf loop
 
 xz ventoy_chain.sh
 xz ventoy_loop.sh
 
-find ./hook | cpio  -o -H newc --owner=root:root >hook.cpio
+vcpio hook.cpio ./hook
 xz hook.cpio
 rm -rf hook
 cd ..
 
-find .| cpio  -o -H newc --owner=root:root >../ventoy.cpio
+vcpio ../ventoy.cpio .
 
 cd ..
 rm -rf cpio_tmp
@@ -70,12 +72,12 @@ cp -a $VENTOY_PATH/cryptsetup/veritysetup64 tool/
 
 chmod -R 777 ./tool
 
-find ./tool | cpio  -o -H newc --owner=root:root >tool.cpio
+vcpio tool.cpio ./tool
 xz tool.cpio
 rm -rf tool
 
 cd ..
-find .| cpio  -o -H newc --owner=root:root >../ventoy_x86.cpio
+vcpio ../ventoy_x86.cpio .
 
 cd ..
 rm -rf cpio_tmp
@@ -103,12 +105,12 @@ cp -a $VENTOY_PATH/ZSTD/zstdcataa64  tool/
 
 chmod -R 777 ./tool
 
-find ./tool | cpio  -o -H newc --owner=root:root >tool.cpio
+vcpio tool.cpio ./tool
 xz tool.cpio
 rm -rf tool
 
 cd ..
-find .| cpio  -o -H newc --owner=root:root >../ventoy_arm64.cpio
+vcpio ../ventoy_arm64.cpio .
 
 cd ..
 rm -rf cpio_tmp
@@ -135,12 +137,12 @@ rm -f tool/vtoytool/00/vtoytool_aa64
 
 chmod -R 777 ./tool
 
-find ./tool | cpio  -o -H newc --owner=root:root >tool.cpio
+vcpio tool.cpio ./tool
 xz tool.cpio
 rm -rf tool
 
 cd ..
-find .| cpio  -o -H newc --owner=root:root >../ventoy_mips64.cpio
+vcpio ../ventoy_mips64.cpio .
 
 cd ..
 rm -rf cpio_tmp
