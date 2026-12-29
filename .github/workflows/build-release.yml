@@ -54,6 +54,10 @@ jobs:
       - name: Build with upstream's container
         run: docker compose up --exit-code-from ventoy
 
+      - name: Show the end of the build log if the build failed
+        if: failure()
+        run: tail -n 200 DOC/build.log || true
+
       - name: Collect the downloads
         run: |
           set -euo pipefail
