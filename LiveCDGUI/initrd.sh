@@ -34,12 +34,26 @@ mkdir ventoy
 tar -xf $VENTOY_PATH/INSTALL/ventoy-${version}-linux.tar.gz -C .
 mv ./ventoy-${version}  ./ventoy/ventoy
 chmod -R 777 ./ventoy
-mksquashfs ventoy ventoy.xzm  -comp xz 
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    # Release builds: fixed dates and owners, one thread so the layout is the
+    # same every time, then the image's own creation time set to the commit.
+    find ventoy -exec touch -h -d @$SOURCE_DATE_EPOCH {} +
+    mksquashfs ventoy ventoy.xzm -comp xz -all-root -processors 1 -noappend
+    python -c "import struct,sys; f=open('ventoy.xzm','r+b'); f.seek(8); f.write(struct.pack('<I', int(sys.argv[1]))); f.close()" $SOURCE_DATE_EPOCH
+else
+    mksquashfs ventoy ventoy.xzm  -comp xz 
+fi
 rm -rf ./ventoy
 
 
 rm -f ../initrd.img
-find . | cpio --quiet -o -H newc  > ../initrd.img
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    find . | LC_ALL=C sort | cpio --quiet -o -H newc -R 0:0 > ../initrd.raw
+    python $VENTOY_PATH/tools/build/cpio-normalize.py ../initrd.raw ../initrd.img $SOURCE_DATE_EPOCH || exit 1
+    rm -f ../initrd.raw
+else
+    find . | cpio --quiet -o -H newc  > ../initrd.img
+fi
 
 cd ..
 rm -rf _INITRD_

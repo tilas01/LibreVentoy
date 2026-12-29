@@ -1,5 +1,37 @@
 #!/bin/sh
 
+# Release builds (SOURCE_DATE_EPOCH set) copy files into the VTOYEFI image in
+# sorted order, so the clusters land in the same place every time, and gzip
+# leaves out its timestamp. Other builds behave exactly as before.
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    export GZIP=-n
+fi
+
+vcp() {
+    if [ -z "$SOURCE_DATE_EPOCH" ]; then
+        cp $OPT "$1" "$2"
+        return
+    fi
+    vsrc_parent=$(dirname "$1")
+    vsrc_name=$(basename "$1")
+    (cd "$vsrc_parent" && find "$vsrc_name" | LC_ALL=C sort) | while read vrel; do
+        if [ -d "$vsrc_parent/$vrel" ]; then
+            mkdir -p "$2/$vrel"
+        else
+            cp -dR "$vsrc_parent/$vrel" "$2/$vrel"
+        fi
+    done
+}
+
+vtar() {
+    if [ -n "$SOURCE_DATE_EPOCH" ]; then
+        find "$2" -exec touch -h -d @$SOURCE_DATE_EPOCH {} +
+        find "$2" | LC_ALL=C sort | tar --no-recursion -T - --mtime=@$SOURCE_DATE_EPOCH --owner=0 --group=0 --numeric-owner -cf - | gzip -9 -n > "$1"
+    else
+        tar czf "$1" "$2"
+    fi
+}
+
 if [ "$VENTOY_CERT_PASS" = "YES" ]; then
     read -s -p "Enter cert key passphrase: " KEY_PASS   
     echo
@@ -162,12 +194,12 @@ mkdir -p $tmpmnt/grub
 cp $OPT ./grub/grub.cfg     $tmpmnt/grub/
 
 ls -1 ./grub/ | grep -v 'grub\.cfg' | while read line; do
-    cp $OPT ./grub/$line $tmpmnt/grub/
+    vcp ./grub/$line $tmpmnt/grub
 done
 
 #tar help txt
 cd $tmpmnt/grub/
-tar czf help.tar.gz ./help/
+vtar help.tar.gz ./help/
 rm -rf ./help
 cd ../../
 
@@ -190,14 +222,14 @@ echo "menuentry \"\$VTLANG_RETURN_PREVIOUS\" --class=vtoyret VTOY_RET {" >> menu
 echo "        echo \"Return ...\"" >> menulang.cfg
 echo "}" >> menulang.cfg
 
-tar czf menu.tar.gz ./menu/
+vtar menu.tar.gz ./menu/
 rm -rf ./menu
 cd ../../
 
 
 
-cp $OPT ./ventoy   $tmpmnt/
-cp $OPT ./EFI   $tmpmnt/
+vcp ./ventoy $tmpmnt
+vcp ./EFI $tmpmnt
 cp $OPT ./tool/ENROLL_THIS_KEY_IN_MOKMANAGER.cer $tmpmnt/
 
 
