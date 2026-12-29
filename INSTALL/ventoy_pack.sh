@@ -129,6 +129,12 @@ while ! grep -q 524288 /sys/block/${LOOP#/dev/}/size 2>/dev/null; do
     sleep 1
 done
 
+# A release build uses a fixed FAT serial so two builds can match. Ventoy2Disk.sh
+# on a user's machine never sets this, so real sticks still get a random one.
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    export VTOY_FAT_SERIAL=4C564F59
+fi
+
 format_ventoy_disk_mbr 0 $LOOP fdisk
 
 $GRUB_DIR/sbin/grub-bios-setup  --skip-fs-probe  --directory="./grub/i386-pc"  $LOOP
@@ -241,6 +247,12 @@ sign_efi $tmpmnt/EFI/BOOT/fbx64.efi
 
 umount $tmpmnt && rm -rf $tmpmnt
 
+# Make sure everything written through the loop device and its partition is on
+# img.bin before reading it back. Without this, one release build read back an
+# all-zero core.img, so legacy BIOS boot would have been broken.
+sync
+blockdev --flushbufs $LOOP ${LOOP}p2 2>/dev/null
+
 
 rm -rf $tmpdir
 mkdir -p $tmpdir/boot
@@ -248,6 +260,10 @@ mkdir -p $tmpdir/ventoy
 echo $curver > $tmpdir/ventoy/version
 dd if=$LOOP of=$tmpdir/boot/boot.img bs=1 count=512  status=none
 dd if=$LOOP of=$tmpdir/boot/core.img bs=512 count=2047 skip=1 status=none
+if [ "$(tr -d '\000' < $tmpdir/boot/core.img | head -c 1 | wc -c)" = "0" ]; then
+    echo "core.img read back from $LOOP is all zeros, stopping"
+    exit 1
+fi
 xz --check=crc32 $tmpdir/boot/core.img
 
 cp $OPT ./tool $tmpdir/
@@ -341,7 +357,12 @@ cp $OPT $LANG_DIR/languages.json $tmpdir/tool/
 chmod +x $tmpdir/CreatePersistentImg.sh
 chmod +x $tmpdir/ExtendPersistentImg.sh
 
-tar -czvf ventoy-${curver}-linux.tar.gz $tmpdir
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    find $tmpdir -exec touch -h -d @$SOURCE_DATE_EPOCH {} +
+    find $tmpdir | LC_ALL=C sort | tar --no-recursion -T - --mtime=@$SOURCE_DATE_EPOCH --owner=0 --group=0 --numeric-owner -cvf - | gzip -9 -n > ventoy-${curver}-linux.tar.gz
+else
+    tar -czvf ventoy-${curver}-linux.tar.gz $tmpdir
+fi
 
 
 
@@ -366,7 +387,12 @@ rm -rf $tmpdir/WebUI
 rm -f $tmpdir/README
 
 
-zip -r ventoy-${curver}-windows.zip $tmpdir/
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    find $tmpdir -exec touch -h -d @$SOURCE_DATE_EPOCH {} +
+    find $tmpdir/ | LC_ALL=C sort | zip -X ventoy-${curver}-windows.zip -@
+else
+    zip -r ventoy-${curver}-windows.zip $tmpdir/
+fi
 
 rm -rf $tmpdir
 

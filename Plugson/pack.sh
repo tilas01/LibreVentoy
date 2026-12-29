@@ -1,5 +1,9 @@
 #!/bin/sh
 
+if [ -z "$PKG_DATE" ] && [ -n "$SOURCE_DATE_EPOCH" ]; then
+    PKG_DATE=$(date -u -d @$SOURCE_DATE_EPOCH '+%Y%m%d %H:%M:%S')
+fi
+
 if [ -n "$PKG_DATE" ]; then
     plugson_verion=$PKG_DATE
 else
@@ -38,7 +42,12 @@ ls -1 ../INSTALL/grub/menu/ | while read line; do
 done 
 echo -n "$plugson_verion" > ./www/buildtime
 
-tar cf www.tar www
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    find www -exec touch -h -d @$SOURCE_DATE_EPOCH {} +
+    find www | LC_ALL=C sort | tar --no-recursion -T - --mtime=@$SOURCE_DATE_EPOCH --owner=0 --group=0 --numeric-owner -cf www.tar
+else
+    tar cf www.tar www
+fi
 xz --check=crc32 www.tar
 
 rm -f ../INSTALL/VentoyPlugson.exe
