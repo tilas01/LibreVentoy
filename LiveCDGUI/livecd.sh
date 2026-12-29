@@ -52,13 +52,20 @@ rm -f efi.img
 mkdir -p efimnt
 
 dd if=/dev/zero of=efi.img bs=1M count=2
-mkfs.vfat efi.img
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    mkfs.vfat -i 4C564F59 efi.img
+else
+    mkfs.vfat efi.img
+fi
 mount efi.img efimnt
 mkdir -p efimnt/EFI/boot
 cp $OPT GRUB/bootx64.efi efimnt/EFI/boot/
 umount efimnt
 
 sync
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    python $VENTOY_PATH/tools/build/fat-fixed-dates.py efi.img $SOURCE_DATE_EPOCH || exit 1
+fi
 cp -a efi.img ISO_TMP/EFI/boot/
 
 rm -rf efimnt
@@ -70,6 +77,10 @@ cd ISO_TMP
 sed "s/xxx/$version/g" -i EFI/boot/grub.cfg
 
 rm -f ../ventoy-${version}-livecd.iso
+
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    find . -exec touch -h -d @$SOURCE_DATE_EPOCH {} +
+fi
 
 xorriso -as mkisofs  -allow-lowercase  --sort-weight 0 / --sort-weight 1 /EFI  -v -R -J  -V  'VentoyLiveCD' -P 'VENTOY COMPATIBLE' -p 'https://www.ventoy.net' -sysid 'Ventoy' -A 'VentoyLiveCD' -b EFI/boot/cdrom.img --grub2-boot-info --grub2-mbr ../GRUB/boot_hybrid.img  -c EFI/boot/boot.cat -no-emul-boot -boot-load-size 4 -boot-info-table -eltorito-alt-boot -e EFI/boot/efi.img -no-emul-boot  -append_partition 2 0xEF  EFI/boot/efi.img   -o ../ventoy-${version}-livecd.iso  .
 

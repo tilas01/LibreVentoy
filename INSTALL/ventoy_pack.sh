@@ -139,6 +139,13 @@ format_ventoy_disk_mbr 0 $LOOP fdisk
 
 $GRUB_DIR/sbin/grub-bios-setup  --skip-fs-probe  --directory="./grub/i386-pc"  $LOOP
 
+# fdisk picks a random MBR disk signature. Release builds use a fixed one, so
+# boot.img is the same in every build of a commit, as it already is for
+# everyone who installs from one upstream release.
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    printf 'LVOY' | dd of=$LOOP bs=1 seek=440 count=4 conv=notrunc,fsync status=none
+fi
+
 curver=$(get_ventoy_version_from_cfg ./grub/grub.cfg)
 
 tmpmnt=./ventoy-${curver}-mnt
@@ -252,6 +259,13 @@ umount $tmpmnt && rm -rf $tmpmnt
 # all-zero core.img, so legacy BIOS boot would have been broken.
 sync
 blockdev --flushbufs $LOOP ${LOOP}p2 2>/dev/null
+
+# The vfat driver stamps every file with the time it was copied in.
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+    python ../tools/build/fat-fixed-dates.py ${LOOP}p2 $SOURCE_DATE_EPOCH || exit 1
+    sync
+    blockdev --flushbufs $LOOP ${LOOP}p2 2>/dev/null
+fi
 
 
 rm -rf $tmpdir
