@@ -126,7 +126,7 @@ SHA-256 and refuses to build if a byte differs.
 Stated with the same emphasis, because a threat model that lists only successes
 is marketing.
 
-**A malicious compiler.** Four of the seven pinned toolchains are prebuilt GCC
+**A malicious compiler.** Three of the seven pinned toolchains are prebuilt GCC
 binaries with no canonical source to compare against. A compiler that inserts a
 backdoor produces a perfectly reproducible backdoored binary: two builds agree,
 the manifest says `reproduced`, and the claim is satisfied while the artefact is
@@ -316,7 +316,7 @@ If you read only one section, read this one.
 
 1. A reproducible build proves a binary follows from its source **under a given
    toolchain**. It does not prove the source is safe.
-2. It does not prove the compiler is honest. Four of seven pinned toolchains are
+2. It does not prove the compiler is honest. Three of seven pinned toolchains are
    prebuilt binaries. Diverse double-compilation is not done here.
 3. Pinning a compiler by hash fixes *which* unverified compiler you get. That is
    a smaller claim than it sounds.

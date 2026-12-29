@@ -8,11 +8,11 @@ Please read this before you rely on anything this project publishes.
 
 It shows that a binary came from its source code. That's all. It doesn't show
 the source is safe, and I haven't audited Ventoy's C code. It doesn't show the
-compiler is honest either. Four of the seven toolchains I pin are prebuilt
+compiler is honest either. Three of the seven toolchains I pin are prebuilt
 binaries with no canonical source to compare them against, and a compromised
 compiler would reproduce its own backdoor perfectly.
 
-The full list of limits is in the README under "What this does not prove", and
+The full list of limits is in the README under "What this can't prove", and
 in [`docs/WHITEPAPER.md`](../docs/WHITEPAPER.md).
 
 ## This is not Ventoy
@@ -48,4 +48,4 @@ hosts it, so GitHub's own server logs apply. I never see them.
 ## Contact
 
 Please report problems, including security issues that are safe to discuss in
-public, in the [issue tracker](https://github.com/tilas01/Ventoy-Reproducible/issues).
+public, in the [issue tracker](https://github.com/tilas01/LibreVentoy/issues).

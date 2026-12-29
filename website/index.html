@@ -170,8 +170,8 @@
     <div>
       <dt><a href="https://rockylinux.org/">Rocky Linux</a></dt>
       <dd>
-        The Secure Boot shim and MokManager, which are signed by Microsoft. They
-        match <code>shim-x64-16.1-2.el9.x86_64.rpm</code> from
+        The Secure Boot shim, which Microsoft signed, and MokManager, which Rocky
+        signed. They match <code>shim-x64-16.1-2.el9.x86_64.rpm</code> from
         <a href="https://download.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/Packages/s/">Rocky's mirror</a>.
       </dd>
     </div>
@@ -243,7 +243,7 @@ cargo build --release --locked
   </div>
   <ul class="limits">
     <li><strong>That the source is safe.</strong> A matching build shows a binary came from its source. I haven't audited Ventoy's C code.</li>
-    <li><strong>That the compiler is honest.</strong> Four of the seven toolchains I pin are prebuilt, and a backdoored compiler would add the same backdoor every time.</li>
+    <li><strong>That the compiler is honest.</strong> Three of the seven toolchains I pin are prebuilt, and a backdoored compiler would add the same backdoor every time.</li>
     <li><strong>That GitHub is safe.</strong> The builds run on its servers. Signing on my own computer limits the damage a break-in could do, but doesn't rule one out.</li>
     <li><strong>That upstream's changes are good.</strong> A scheduled job merges new commits from Ventoy. It stops on any new binary I haven't accounted for, but nobody reads every source change first.</li>
   </ul>
@@ -253,8 +253,8 @@ cargo build --release --locked
   <div class="head">
     <h2>My signing keys</h2>
     <p>
-      Compare these with <a href="https://github.com/tilas01/LibreVentoy/blob/main/docs/SIGNING.md">SIGNING.md</a> and my
-      <a href="https://github.com/tilas01.gpg">keys on GitHub</a>. A key that
+      Compare the first with <a href="https://github.com/tilas01/LibreVentoy/blob/main/docs/SIGNING.md">SIGNING.md</a> and the
+      second with my <a href="https://github.com/tilas01.gpg">keys on GitHub</a>. A key that
       sits next to the file it signed doesn't prove much by itself.
     </p>
   </div>
